@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="id"> 
+ <head> 
+  <meta charset="UTF-8"> 
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"> 
+  <title>AI Robot Fix</title> 
+  <style type="text/css">
+    
+    /* --- RESET & GLOBAL --- */
+    *, *:before, *:after { box-sizing: border-box; }
+    
+    :root { 
+        --bg-color: #000;
+        --text-color: #FFF;
+        --face-size: 45vw; 
+        --font-base: 1.2vw; 
+    }
+
+    html, body {
+        height: 100%; 
+        margin: 0; padding: 0;
+        background-color: var(--bg-color); 
+        color: var(--text-color); 
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        overflow: hidden; 
+        display: flex; flex-direction: column;
+    }
+
+    /* --- 1. HEADER (CONTROLS) - DIPERBAIKI --- */
+    .controls {
+        flex-shrink: 0; 
+        width: 100%;
+        padding: 10px 15px;
+        background: #151515; 
+        border-bottom: 1px solid #333;
+        text-align: center; 
+        z-index: 100;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+    }
+    
+    .button-container { display: flex; gap: 10px; justify-content: center; margin-bottom: 8px;}
+    
+    .action-button {
+        padding: 8px 16px; font-size: 13px; cursor: pointer;
+        background-color: #333; color: white; border: 1px solid #444; border-radius: 20px;
+        font-weight: 600; transition: 0.2s;
+    }
+    .action-button:active { background-color: #555; transform: scale(0.95); }
+    
+    .info-text { margin-top: 5px; color: #aaa; font-size: 11px; }
+    
+    /* --- PERBAIKAN TEKS AGAR TIDAK KEPOTONG --- */
+    #transcript-text { 
+        color: #00e676; 
+        font-weight: bold;
+        white-space: normal; /* Izinkan teks turun ke bawah */
+        word-wrap: break-word; /* Potong kata jika terlalu panjang */
+        max-width: 100%;
+        margin: 5px auto 0;
+        line-height: 1.4;
+        font-size: 13px;
+        text-align: center;
+        padding: 0 10px;
+    }
+
+    /* --- 2. MAIN CONTENT (ROBOT) --- */
+    .main-viewport {
+        flex-grow: 1; 
+        width: 100%;
+        position: relative;
+        overflow-y: auto; 
+        overflow-x: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding-top: 20px;
+        padding-bottom: 80px; /* Ruang untuk kaki */
+    }
+
+    /* --- 3. FOOTER (CHAT BOX) --- */
+    #chat-box-container {
+        flex-shrink: 0; 
+        width: 100%;
+        background: #151515; 
+        border-top: 1px solid #333;
+        display: flex; align-items: center; gap: 8px;
+        z-index: 1000;
+        padding: 10px 15px;
+        padding-bottom: calc(10px + env(safe-area-inset-bottom)); 
+    }
+
+    #chat-input { 
+        flex-grow: 1; 
+        padding: 10px 15px; 
+        border: 1px solid #444; 
+        background: #222; 
+        color: #fff; 
+        border-radius: 20px; 
+        font-size: 14px; 
+        outline: none; 
+    }
+    #chat-input:focus { border-color: #00e676; background: #2a2a2a; }
+
+    .chat-btn {
+        flex-shrink: 0;
+        height: 38px;
+        padding: 0 16px;
+        color: white; border: none; border-radius: 20px; 
+        cursor: pointer; font-weight: bold; font-size: 13px;
+        display: flex; align-items: center; justify-content: center;
+    }
+    #send-button { background-color: #1b5e20; }
+    #refresh-button { background-color: #b71c1c; min-width: 38px; padding: 0; }
+
+    /* ========================================= */
+    /* --- CSS ROBOT (TETAP SAMA) --- */
+    /* ========================================= */
+    .robot-wrapper-scale {
+        display: flex; flex-direction: column; align-items: center;
+        transform: scale(1.6); transform-origin: top center;
+        margin-top: 10px; 
+    }
+
+    /* KEPALA */
+    #bot {
+      position: relative; text-align: left;
+      width: var(--face-size); height: var(--face-size);
+      margin-bottom: -5vh; 
+      font-size: var(--font-base); flex-shrink: 0; z-index: 20; 
+    }
+    @media (min-width: 600px) { :root { var(--face-size: 250px); } }
+    
+    #head-bot { position: relative; display: inline-block; margin-top: 15%; margin-left: 10%; width: 80%; height: 70%; }
+    #face { position: absolute; width: 100%; height: 100%; border: 0.4em solid var(--text-color); border-radius: 1.5em; background: #000;}
+    #left-ear, #right-ear { position: absolute; top: 30%; width: 6%; height: 25%; border: 0.15em solid var(--text-color); background-color: #333; border-radius: 0.1em; }
+    #left-ear { left: -6%; } #right-ear { right: -6%; }
+    #left-ear-inner, #right-ear-inner { position: absolute; top: 20%; width: 100%; height: 60%; background-color: #555; border-radius: 0.1em; }
+    #left-ear-inner { left: -150%; } #right-ear-inner { right: -150%; }
+    #eyes { position: absolute; width: 70%; height: 20%; margin-left: 16%; margin-top: 20%; }
+    #left-eye, #right-eye { position: absolute; width: 35%; height: 100%; background-color: lightseagreen; border-radius: 0.5em; }
+    #right-eye { right: 0%; }
+    #mouth { position: absolute; width: 30%; height: 4%; border-left: 0.2em solid var(--text-color); border-right: 0.2em solid var(--text-color); border-bottom: 0.2em solid var(--text-color); border-top: 0.0em solid var(--text-color); border-radius: 0.5em; left: 35%; bottom: 20%; }
+
+    /* Animasi Wajah */
+    #bot.neutral #left-eye, #bot.neutral #right-eye { animation: blink-eyes 3s infinite ease-in alternate; animation-delay: 2s; }
+    #bot.neutral #left-ear-inner { animation: move-left-ear-inner 5.0s infinite ease alternate; }
+    #bot.neutral #right-ear-inner { animation: move-right-ear-inner 5.0s infinite ease alternate; }
+    @keyframes blink-eyes { 0% { height: 10%; margin-top: 10%} 10% { height: 100%; margin-top: 0%} 100% { height: 100%; margin-top: 0%} }
+    #bot.speaking #mouth { border-top: 0.2em solid var(--text-color); background-color: var(--text-color); animation: speak-mouth 1.0s infinite ease alternate; }
+    @keyframes speak-mouth { 0% { width: 10%; height: 4%; left: 45%;} 25% { width: 30%; height: 10%; left: 35%;} 50% { width: 6%; height: 4%; left: 47%;} 75% { width: 40%; height: 8%; left: 30%;} 100% { width: 30%; height: 4%; left: 35%;} }
+    #bot.thinking #eyes { animation: glance-eyes 8s infinite ease-in-out; animation-delay: 2s; }
+    #bot.thinking #mouth { animation: pinch-mouth 6.0s infinite ease alternate; animation-delay: 4s; }
+    @keyframes glance-eyes { 0% { margin-left: 16%; } 60% { margin-left: 24%; } 100% { margin-left: 16%; } }
+    @keyframes pinch-mouth { 0% { width: 30%; left: 35%; } 50% { width: 10%; left: 45%; } 100% { width: 30%; left: 35%;} }
+    @keyframes move-left-ear-inner { 0% { left: -150%; } 50% { left: -100%; } 100% { left: -150%; } }
+    @keyframes move-right-ear-inner { 0% { right: -150%; } 50% { right: -100%; } 100% { right: -150%; } }
+    #bot.listening #left-eye, #bot.listening #right-eye { background-color: lightgreen; border-radius: 1em; animation: none; }
+    #bot.listening #left-ear, #bot.listening #right-ear { background-color: lightgreen; }
+    #bot.listening #face { border-color: lightgreen; }
+    #bot.computing #left-eye, #bot.computing #right-eye { height: 100%; width: 25%; border-radius: 100%; border: 0.3em dashed black; background-color: #99FFFF; }
+    #bot.computing #left-eye { animation: border-dance 1s infinite linear reverse; }
+    #bot.computing #right-eye { animation: border-dance 1s infinite linear; }
+    @keyframes border-dance { 100% { transform: rotateZ(360deg); } }
+
+    /* BADAN */
+    .body-structure { display: flex; justify-content: center; z-index: 10; }
+    .size-zero { height: 0; width: 0; display: inline-block; }
+    .head-neck { height: 6vmin; width: 6vmin; background-color: aqua; margin: 0 auto; position: relative; z-index: 1; border: 1px solid #11365d; top: 1vmin; }
+    .abdomen, .legs { display: flex; justify-content: center; }
+    .arm { height: 10vmin; width: 4vmin; transform-origin: top; border-radius: 2vmin; background: white; position: relative; animation: rotate 2s linear infinite; }
+    .arm::before { content: ''; position: relative; display: block; height: 95%; width: 100%; }
+    @keyframes rotate { 25% { transform: translateZ(0) rotate(-60deg); } 75% { transform: translateZ(0) rotate(+60deg); } }
+    #a1 { left: -2vmin; }
+    .middle-body { height: 20vmin; width: 15vmin; border: 2vmin solid #11365d; background: grey; display: inline-block; z-index: 5; position: relative; }
+    .link { height: 10vmin; width: 4vmin; transform-origin: top; border-radius: 2vmin; background: rgb(168, 145, 145); position: relative; }
+    .link::before { content: ''; position: relative; display: block; height: 95%; width: 100%; }
+    @keyframes rotate2 { 25% { transform: translateZ(0) rotate(20deg); } 75% { transform: translateZ(0) rotate(-20deg); } }
+    .leg1 #l1 { left: -2vmin; animation: rotate2 1s linear infinite; }
+    .leg1 #l2 { animation: rotate2 1s linear infinite reverse; }
+    .leg2 #l1 { left: -2vmin; animation: rotate2 1s linear infinite reverse; }
+    .leg2 #l2 { animation: rotate2 1s linear infinite; }
+    .lower-body { height: 20vmin; width: 10vmin; border: 2vmin solid #11365d00; background: rgba(128, 128, 128, 0); display: inline-block; }
+    .main-body { animation: updown2 1s linear infinite; }
+    @keyframes updown2 { 25% { margin-top: 3vmin; } 50% { margin-top: 0vmin; } 75% { margin-top: 3vmin; } }
+
+  </style> 
+ </head> 
+ <body> 
+  
+  <div class="controls"> 
+   <div class="button-container"> 
+        <button id="permission-button" class="action-button">Sensor Gerak</button> 
+        <button id="talk-button" class="action-button">Mic ON</button> 
+   </div> 
+   <div class="info-text" id="status-text">Status: <span style="font-weight: bold; color: #aaa;">Siap.</span></div> 
+   <div class="info-text" id="transcript-text"></div> 
+  </div> 
+
+  <div class="main-viewport">
+      <div class="robot-wrapper-scale">
+          <div id="bot" class="neutral"> 
+           <div id="head-bot"> 
+            <div id="left-ear"> <div id="left-ear-inner"></div> </div> 
+            <div id="face"> 
+             <div id="eyes"> <div id="left-eye"></div> <div id="right-eye"></div> </div> 
+             <div id="mouth"></div> 
+            </div> 
+            <div id="right-ear"> <div id="right-ear-inner"></div> </div> 
+           </div> 
+          </div> 
+
+          <div class="body-structure">
+            <div class="main-body">
+                <div class="head-neck"></div>
+                <div class="abdomen">
+                  <div class="hand size-zero">
+                    <div class="arm" id="a1"> <div class="arm" id="a2"> <div class="arm" id="a3"></div> </div> </div>
+                  </div>
+                  <div class="middle-body"></div>
+                  <div class="hand size-zero">
+                    <div class="arm" id="a1"> <div class="arm" id="a2"> <div class="arm" id="a3"></div> </div> </div>
+                  </div>
+                </div>
+                <div class="legs">
+                  <div class="leg leg1 size-zero"> <div class="link" id="l1"> <div class="link" id="l2"></div> </div> </div>
+                  <div class="lower-body"></div>
+                  <div class="leg leg2 size-zero"> <div class="link" id="l1"> <div class="link" id="l2"></div> </div> </div>
+                </div>
+            </div>
+          </div>
+      </div>
+  </div>
+  
+  <div id="chat-box-container"> 
+   <input type="text" id="chat-input" placeholder="Tulis pesan..."> 
+   <button id="send-button" class="chat-btn">Kirim</button> 
+   <button id="refresh-button" class="chat-btn" title="Reset">↻</button> 
+  </div> 
+
+  <audio id="voice" preload="auto"></audio> 
+  
+  <script type="text/javascript">
+const botElement = document.getElementById('bot'); 
+const eyesContainer = document.getElementById('eyes'); 
+const gyroButton = document.getElementById('permission-button');
+const talkButton = document.getElementById('talk-button');
+const statusText = document.getElementById('status-text');
+const transcriptText = document.getElementById('transcript-text');
+const chatInput = document.getElementById('chat-input'); 
+const sendButton = document.getElementById('send-button'); 
+const refreshButton = document.getElementById('refresh-button'); 
+
+let CONVERSATION_HISTORY = [];
+let isListening = false;
+let isSpeaking = false;
+let isProcessing = false; 
+let hasGreeted = false;
+
+const SENSITIVITY = 0.4; 
+const MAX_ANGLE = 40; 
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyu7oZrPtv841FvD6PToUgNxR0UHrjvXaKMDNkO7xoto6Pq2FS2aLGiWaXhV4QVvLHI/exec'; 
+
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const SpeechSynthesis = window.speechSynthesis;
+let recognition;
+
+// Cek Kompatibilitas Mic
+if (!SpeechRecognition) {
+    talkButton.textContent = 'Mic Error';
+    talkButton.disabled = true;
+    statusText.innerHTML = '<span style="color:red">Browser tidak dukung Mic.</span>';
+}
+
+function setBotStatus(status) {
+    if (botElement) {
+        botElement.className = 'neutral';
+        if (status) botElement.classList.add(status);
+    }
+}
+function setMouthSpeaking(speaking) {
+    if (speaking) setBotStatus('speaking');
+    else if (!isProcessing) setBotStatus('neutral');
+}
+function setCharacterListening(listening) {
+    isListening = listening;
+    if (listening) setBotStatus('listening');
+    else if (!isProcessing && !isSpeaking) setBotStatus('neutral');
+}
+function handleDeviceOrientation(event) {
+    let gamma = event.gamma;
+    gamma = Math.max(-MAX_ANGLE, Math.min(MAX_ANGLE, gamma));
+    const BASE_MARGIN = 16;
+    const MOVEMENT_RANGE = 10; 
+    const normalizedX = (gamma / MAX_ANGLE) * SENSITIVITY; 
+    const deltaX = normalizedX * MOVEMENT_RANGE;
+    if (eyesContainer) eyesContainer.style.marginLeft = `${BASE_MARGIN + deltaX}%`;
+}
+function requestSensorPermission() {
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+        DeviceOrientationEvent.requestPermission()
+            .then(permissionState => {
+                if (permissionState === 'granted') {
+                    window.addEventListener('deviceorientation', handleDeviceOrientation);
+                    gyroButton.textContent = 'Sensor Aktif'; gyroButton.disabled = true;
+                    statusText.innerHTML = '<span style="color:#0f0">Sensor Gerak ON</span>';
+                } else statusText.textContent = 'Izin Sensor Ditolak.';
+            })
+            .catch(error => { statusText.textContent = 'Error Sensor.'; });
+    } else {
+        window.addEventListener('deviceorientation', handleDeviceOrientation);
+        gyroButton.textContent = 'Sensor Aktif'; gyroButton.disabled = true;
+        statusText.innerHTML = '<span style="color:#0f0">Sensor Gerak ON</span>';
+    }
+}
+
+function speakResponse(text) {
+    if (!text || !SpeechSynthesis) {
+        isProcessing = false; talkButton.disabled = !SpeechRecognition;
+        sendButton.disabled = false; refreshButton.disabled = false; chatInput.disabled = false; 
+        setBotStatus('neutral'); 
+        if (!hasGreeted) hasGreeted = true;
+        if (isListening) startListening(); else statusText.textContent = 'Siap.';
+        return;
+    }
+    if (SpeechSynthesis.speaking) SpeechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'id-ID'; 
+    utterance.onstart = () => { setMouthSpeaking(true); };
+    utterance.onend = () => {
+        setMouthSpeaking(false); isProcessing = false; 
+        talkButton.disabled = !SpeechRecognition; sendButton.disabled = false; refreshButton.disabled = false; chatInput.disabled = false; setBotStatus('neutral'); 
+        if (!hasGreeted) hasGreeted = true;
+        if (isListening) startListening(); else statusText.textContent = 'Siap.';
+    };
+    utterance.onerror = (event) => {
+         console.error('TTS Error:', event);
+         setMouthSpeaking(false); isProcessing = false; talkButton.disabled = !SpeechRecognition; sendButton.disabled = false; refreshButton.disabled = false; chatInput.disabled = false; setBotStatus('neutral'); 
+         statusText.textContent = 'Suara Error.'; 
+    };
+    SpeechSynthesis.speak(utterance);
+}
+
+function validateSetup() {
+    // Cek protokol HTTPS
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+        statusText.innerHTML = '<span style="color:orange">Wajib HTTPS untuk Mic!</span>';
+        // return true; // Uncomment to force try anyway
+    }
+    if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.trim() === '') { statusText.innerHTML = '<span style="color:red;">URL Backend Error.</span>'; return false; }
+    return true; 
+}
+
+async function getGeminiReply(userCommand) {
+    setBotStatus('computing'); statusText.textContent = 'Sedang Berpikir...';
+    const requestBody = { userCommand: userCommand, history: CONVERSATION_HISTORY };
+    try {
+        const response = await fetch(APPS_SCRIPT_URL, { method: 'POST', body: JSON.stringify(requestBody) });
+        const textResponse = await response.text();
+        let data;
+        try { data = JSON.parse(textResponse); } catch (e) { throw new Error(`Server Error.`); }
+        if (data.status === 'error') throw new Error(data.reply || data.message || 'Error.');
+        CONVERSATION_HISTORY = data.newHistory; setBotStatus('neutral'); 
+        return data.reply;
+    } catch (error) {
+        console.error('Gemini Error:', error); isProcessing = false; talkButton.disabled = !SpeechRecognition; sendButton.disabled = false; refreshButton.disabled = false; chatInput.disabled = false; setBotStatus('neutral'); 
+        statusText.textContent = `Error: Koneksi Gagal.`;
+        return `Maaf, saya tidak bisa terhubung.`;
+    }
+}
+
+async function clearChatAndHistory() {
+    if (!validateSetup()) return;
+    isProcessing = true; talkButton.disabled = true; sendButton.disabled = true; refreshButton.disabled = true; chatInput.disabled = true; setBotStatus('thinking');
+    transcriptText.textContent = "";
+    try {
+        const response = await fetch(APPS_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'clear' }) });
+        const data = await response.json();
+        if (data.status === 'success') {
+            CONVERSATION_HISTORY = []; chatInput.value = ''; statusText.textContent = 'Siap (Reset Berhasil).';
+        } else throw new Error(data.message);
+    } catch (error) { statusText.textContent = `Reset Gagal.`; } 
+    finally { isProcessing = false; talkButton.disabled = !SpeechRecognition; sendButton.disabled = false; refreshButton.disabled = false; chatInput.disabled = false; setBotStatus('neutral'); }
+}
+
+async function handleTextCommand(command) {
+    if (isProcessing || isSpeaking) return;
+    if (!command.trim()) return;
+    if (!validateSetup()) return;
+    isProcessing = true; talkButton.disabled = true; sendButton.disabled = true; refreshButton.disabled = true; chatInput.disabled = true;
+    const commandToProcess = command.trim(); chatInput.value = ''; 
+    transcriptText.innerHTML = `Anda: <span style="color:#fff">${commandToProcess}</span>`;
+    try {
+        const reply = await getGeminiReply(commandToProcess);
+        transcriptText.innerHTML = `Bot: <span style="color:#00e676">${reply}</span>`;
+        speakResponse(reply); 
+    } catch (error) { console.error("Text command failed:", error); }
+}
+
+if (SpeechRecognition) {
+    recognition = new SpeechRecognition(); 
+    recognition.continuous = false; 
+    recognition.lang = 'id-ID'; 
+    recognition.interimResults = false;
+    
+    recognition.onstart = () => { setCharacterListening(true); talkButton.textContent = 'Stop'; statusText.textContent = 'Mendengarkan...'; transcriptText.textContent = '...'; sendButton.disabled = true; refreshButton.disabled = true; chatInput.disabled = true; };
+    recognition.onend = () => { setCharacterListening(false); talkButton.textContent = 'Mic ON'; sendButton.disabled = false; refreshButton.disabled = false; chatInput.disabled = false; if (!isProcessing) { statusText.textContent = 'Siap.'; talkButton.disabled = false; } };
+    
+    recognition.onresult = async (event) => {
+        const command = event.results[0][0].transcript; isProcessing = true; talkButton.disabled = true; 
+        transcriptText.innerHTML = `Anda: <span style="color:#fff">${command}</span>`;
+        const reply = await getGeminiReply(command); 
+        transcriptText.innerHTML = `Bot: <span style="color:#00e676">${reply}</span>`;
+        speakResponse(reply); 
+    };
+    
+    recognition.onerror = (event) => { 
+        console.log("Mic Error Detail:", event.error);
+        setCharacterListening(false); isProcessing = false; talkButton.disabled = false; sendButton.disabled = false; refreshButton.disabled = false; chatInput.disabled = false; talkButton.textContent = 'Mic ON'; setBotStatus('neutral'); 
+        
+        let msg = "Error Mic.";
+        if(event.error === 'not-allowed') msg = "Izin Mic Ditolak!";
+        if(event.error === 'network') msg = "Error Jaringan/HTTPS";
+        if(event.error === 'no-speech') msg = "Tidak ada suara.";
+        
+        statusText.innerHTML = `<span style="color:red">${msg}</span>`; 
+    };
+} 
+
+function startListening() {
+    // FORCE VALIDATION
+    if (!validateSetup()) return; 
+    if (isProcessing || isSpeaking) return;
+    
+    // Cek Permission State dulu (Opsional, browser modern memblokir ini kalau bukan https)
+    navigator.permissions.query({name:'microphone'}).then(function(result) {
+      if (result.state == 'granted' || result.state == 'prompt') {
+          try { recognition.start(); } catch (e) { console.error(e); }
+      } else {
+          statusText.innerHTML = '<span style="color:red">Izin Mic Ditolak!</span>';
+      }
+    });
+}
+
+// EVENTS
+gyroButton.addEventListener('click', requestSensorPermission);
+talkButton.addEventListener('click', () => { 
+    if (isListening) { recognition.stop(); setCharacterListening(false); } 
+    else if (!isSpeaking && !isProcessing) { startListening(); } 
+});
+sendButton.addEventListener('click', () => { handleTextCommand(chatInput.value); });
+refreshButton.addEventListener('click', clearChatAndHistory);
+chatInput.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); sendButton.click(); } });
+
+// INIT
+window.addEventListener('load', () => {
+    setBotStatus('neutral');
+    if (validateSetup()) { statusText.innerHTML = 'Siap.'; talkButton.disabled = !SpeechRecognition; }
+});
+</script> 
+ </body>
+</html>
